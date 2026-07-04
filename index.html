@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Домашняя бухгалтерия Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; z-index: 2000; }
+        .login-box { background: white; padding: 40px; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); text-align: center; max-width: 400px; width: 90%; }
+        .login-box h1 { color: #667eea; margin-bottom: 30px; }
+        .status { margin: 10px 0; padding: 10px; border-radius: 5px; font-size: 12px; }
+        .status.loading { background: #e3f2fd; color: #1976d2; }
+        .status.success { background: #e8f5e9; color: #2e7d32; }
+        .status.error { background: #ffebee; color: #c62828; }
+        .form-group { margin-bottom: 20px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; color: #555; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: 600; margin: 5px 0; transition: all 0.3s; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-success { background: #4CAF50; color: white; }
+        .btn-danger { background: #F44336; color: white; }
+        .btn-warning { background: #FFC107; color: #333; }
+        .btn-info { background: #00BCD4; color: white; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .header { background: white; padding: 20px; border-radius: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { color: #667eea; }
+        .menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .menu-item { background: white; padding: 25px; border-radius: 15px; text-align: center; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.1); transition: all 0.3s; }
+        .menu-item:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(0,0,0,0.15); }
+        .menu-item i { font-size: 30px; margin-bottom: 10px; display: block; }
+        .content { background: white; padding: 25px; border-radius: 15px; margin-top: 20px; display: none; }
+        .content.active { display: block; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 25px; border-radius: 15px; text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .stat-card h3 { color: #666; font-size: 14px; margin-bottom: 10px; }
+        .stat-card .value { font-size: 32px; font-weight: bold; color: #667eea; }
+        .stat-card.income .value { color: #4CAF50; }
+        .stat-card.expense .value { color: #F44336; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e0e0e0; }
+        th { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        tr:hover { background-color: #f5f5f5; }
+        .income { color: #4CAF50; font-weight: bold; }
+        .expense { color: #F44336; font-weight: bold; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; padding: 30px; border-radius: 15px; max-width: 700px; width: 90%; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #667eea; }
+        .modal-header h2 { color: #667eea; }
+        .close-modal { font-size: 28px; cursor: pointer; color: #999; }
+        .close-modal:hover { color: #333; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; flex-wrap: wrap; }
+        .tab { padding: 12px 25px; background: none; border: none; cursor: pointer; font-size: 16px; font-weight: 600; color: #666; border-bottom: 3px solid transparent; }
+        .tab.active { color: #667eea; border-bottom-color: #667eea; }
+        .budget-progress { background: #e0e0e0; border-radius: 10px; height: 20px; overflow: hidden; margin: 10px 0; }
+        .budget-progress-bar { height: 100%; border-radius: 10px; transition: width 0.3s; }
+        .budget-progress-bar.under { background: #4CAF50; }
+        .budget-progress-bar.warning { background: #FFC107; }
+        .budget-progress-bar.over { background: #F44336; }
+        .chart-container { position: relative; height: 300px; margin: 20px 0; }
+        .item-list { border: 1px solid #e0e0e0; border-radius: 8px; margin: 10px 0; max-height: 300px; overflow-y: auto; }
+        .item-list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #e0e0e0; }
+        .item-list-item:last-child { border-bottom: none; }
+        .item-list-item:hover { background: #f5f5f5; }
+        .plan-item { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 10px; padding: 15px; background: #f5f5f5; border-radius: 10px; margin: 10px 0; align-items: center; }
+        .plan-item.paid { border-left: 4px solid #4CAF50; }
+        .plan-item.unpaid { border-left: 4px solid #F44336; }
+        .plan-item.overdue { border-left: 4px solid #FF5722; }
+        .filter-section { background: #f5f5f5; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        .badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .badge-paid { background: #e8f5e9; color: #2e7d32; }
+        .badge-unpaid { background: #ffebee; color: #c62828; }
+        .badge-overdue { background: #fff3e0; color: #e65100; }
+        .report-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .report-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px; border-radius: 10px; text-align: center; }
+        .report-card.income { background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%); }
+        .report-card.expense { background: linear-gradient(135deg, #F44336 0%, #d32f2f 100%); }
+        .report-card .label { font-size: 12px; opacity: 0.9; }
+        .report-card .value { font-size: 24px; font-weight: bold; margin-top: 5px; }
+        @media (max-width: 768px) { .menu { grid-template-columns: repeat(2, 1fr); } .stats-grid { grid-template-columns: 1fr; } .form-row { grid-template-columns: 1fr; } .plan-item { grid-template-columns: 1fr; gap: 5px; } }
+    </style>
+</head>
+<body>
+    <div id="loginScreen" class="login-screen">
+        <div class="login-box">
+            <h1>📊 Домашняя бухгалтерия Pro</h1>
+            <div id="dbStatus" class="status loading">🔄 Подключение...</div>
+            <div class="form-group" style="margin-top: 20px;">
+                <label>Email</label>
+                <input type="email" id="loginEmail" placeholder="your@email.com">
+            </div>
+            <div class="form-group">
+                <label>Пароль</label>
+                <input type="password" id="loginPassword" placeholder="••••••••">
+            </div>
+            <button class="btn btn-primary" onclick="login()">Войти</button>
+            <button class="btn btn-success" onclick="register()">Регистрация</button>
+        </div>
+    </div>
+
+    <div class="container" id="mainApp" style="display: none;">
+        <div class="header">
+            <h1>📊 Домашняя бухгалтерия Pro</h1>
+            <div>
+                <span id="currentUserName" style="margin-right: 15px;"></span>
+                <button class="btn btn-success" style="width: auto; padding: 8px 20px;" onclick="logout()">Выйти</button>
+            </div>
+        </div>
+        
+        <div class="menu">
+            <div class="menu-item" onclick="showTab('dashboard')"><i style="color: #667eea;"></i><strong>Главная</strong></div>
+            <div class="menu-item" onclick="showTab('expenses')"><i style="color: #F44336;">💸</i><strong>Расходы</strong></div>
+            <div class="menu-item" onclick="showTab('incomes')"><i style="color: #4CAF50;">💰</i><strong>Доходы</strong></div>
+            <div class="menu-item" onclick="showTab('budget')"><i style="color: #FFC107;"></i><strong>Бюджет</strong></div>
+            <div class="menu-item" onclick="showTab('plans')"><i style="color: #2196F3;"></i><strong>Планы</strong></div>
+            <div class="menu-item" onclick="showTab('reports')"><i style="color: #9C27B0;">📊</i><strong>Отчёты</strong></div>
+            <div class="menu-item" onclick="showTab('categories')"><i style="color: #FF5722;">🏷️</i><strong>Категории</strong></div>
+            <div class="menu-item" onclick="showTab('accounts')"><i style="color: #00BCD4;">💳</i><strong>Счета</strong></div>
+        </div>
+
+        <div id="dashboard" class="content active">
+            <h2>✅ Добро пожаловать!</h2>
+            <div class="stats-grid">
+                <div class="stat-card income"><h3>Доходы за месяц</h3><div class="value" id="dashIncome">0 ₽</div></div>
+                <div class="stat-card expense"><h3>Расходы за месяц</h3><div class="value" id="dashExpense">0 ₽</div></div>
+                <div class="stat-card"><h3>Баланс</h3><div class="value" id="dashBalance">0 ₽</div></div>
+                <div class="stat-card"><h3>Планов платежей</h3><div class="value" id="dashPlans">0</div></div>
+            </div>
+            <div id="upcomingPlans" style="margin-top: 20px;"></div>
+        </div>
+
+        <div id="expenses" class="content">
+            <h2>💸 Расходы</h2>
+            <button class="btn btn-danger" onclick="openTransactionModal('expense')">+ Добавить расход</button>
+            <table>
+                <thead><tr><th>Дата</th><th>Категория</th><th>Сумма</th><th>Примечание</th><th>Действия</th></tr></thead>
+                <tbody id="expensesTable"></tbody>
+            </table>
+        </div>
+
+        <div id="incomes" class="content">
+            <h2>💰 Доходы</h2>
+            <button class="btn btn-success" onclick="openTransactionModal('income')">+ Добавить доход</button>
+            <table>
+                <thead><tr><th>Дата</th><th>Категория</th><th>Сумма</th><th>Примечание</th><th>Действия</th></tr></thead>
+                <tbody id="incomesTable"></tbody>
+            </table>
+        </div>
+
+        <div id="budget" class="content">
+            <h2>📈 Планирование бюджета</h2>
+            <div class="stats-grid">
+                <div class="stat-card income"><h3>План доходов</h3><div class="value" id="budgetPlannedIncome">0 ₽</div></div>
+                <div class="stat-card expense"><h3>План расходов</h3><div class="value" id="budgetPlannedExpense">0 ₽</div></div>
+                <div class="stat-card"><h3>План накоплений</h3><div class="value" id="budgetSavings">0 ₽</div></div>
+            </div>
+            <div class="tabs">
+                <button class="tab active" onclick="showBudgetTab('month')">Этот месяц</button>
+                <button class="tab" onclick="showBudgetTab('categories')">По категориям</button>
+            </div>
+            <button class="btn btn-primary" onclick="openBudgetModal()">+ Добавить план</button>
+            <div id="budgetMonthView" style="margin-top: 20px;"></div>
+            <div id="budgetCategoryView" style="display: none; margin-top: 20px;"></div>
+        </div>
+
+        <div id="plans" class="content">
+            <h2>📅 Планирование платежей</h2>
+            <div class="tabs">
+                <button class="tab active" onclick="showPlansTab('all')">Все планы</button>
+                <button class="tab" onclick="showPlansTab('income')">Доходы</button>
+                <button class="tab" onclick="showPlansTab('expense')">Расходы</button>
+                <button class="tab" onclick="showPlansTab('recurring')">Повторяющиеся</button>
+            </div>
+            <button class="btn btn-primary" onclick="openPlanModal()">+ Добавить план</button>
+            <div id="plansList" style="margin-top: 20px;"></div>
+        </div>
+
+        <div id="reports" class="content">
+            <h2>📊 Детальные отчёты</h2>
+            
+            <div class="filter-section">
+                <h3>🔍 Фильтры</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Период</label>
+                        <select id="reportPeriod" onchange="renderReports()">
+                            <option value="month">Этот месяц</option>
+                            <option value="lastMonth">Прошлый месяц</option>
+                            <option value="quarter">Квартал</option>
+                            <option value="year">Год</option>
+                            <option value="all">Всё время</option>
+                            <option value="custom">Свой период</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="customDateRange" style="display: none;">
+                        <label>С даты</label>
+                        <input type="date" id="reportDateFrom" onchange="renderReports()">
+                        <label style="margin-top: 10px;">По дату</label>
+                        <input type="date" id="reportDateTo" onchange="renderReports()">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Категория</label>
+                        <select id="reportCategory" onchange="renderReports()">
+                            <option value="all">Все категории</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Подкатегория</label>
+                        <select id="reportSubcategory" onchange="renderReports()">
+                            <option value="all">Все подкатегории</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Счёт</label>
+                        <select id="reportAccount" onchange="renderReports()">
+                            <option value="all">Все счета</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="report-summary">
+                <div class="report-card income">
+                    <div class="label">Доходы</div>
+                    <div class="value" id="reportIncome">0 ₽</div>
+                </div>
+                <div class="report-card expense">
+                    <div class="label">Расходы</div>
+                    <div class="value" id="reportExpense">0 ₽</div>
+                </div>
+                <div class="report-card">
+                    <div class="label">Баланс</div>
+                    <div class="value" id="reportBalance">0 ₽</div>
+                </div>
+                <div class="report-card">
+                    <div class="label">План</div>
+                    <div class="value" id="reportPlanned">0 ₽</div>
+                </div>
+                <div class="report-card">
+                    <div class="label">План/Факт</div>
+                    <div class="value" id="reportPlanFact">0%</div>
+                </div>
+            </div>
+
+            <div class="chart-container"><canvas id="expenseChart"></canvas></div>
+            <div class="chart-container"><canvas id="monthlyChart"></canvas></div>
+            
+            <h3 style="margin-top: 30px;">📋 Детализация</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Тип</th>
+                        <th>Категория</th>
+                        <th>Подкатегория</th>
+                        <th>Сумма</th>
+                        <th>Примечание</th>
+                    </tr>
+                </thead>
+                <tbody id="reportTable"></tbody>
+            </table>
+        </div>
+
+        <div id="categories" class="content">
+            <h2>🏷️ Категории и подкатегории</h2>
+            <div class="tabs">
+                <button class="tab active" onclick="showCategoryTab('income')">Доходы</button>
+                <button class="tab" onclick="showCategoryTab('expense')">Расходы</button>
+            </div>
+            <div class="form-row">
+                <div>
+                    <h3>Категории</h3>
+                    <div class="item-list" id="categoriesList"></div>
+                    <div class="form-row" style="margin-top: 10px;">
+                        <input type="text" id="newCategory" placeholder="Новая категория">
+                        <button class="btn btn-primary" onclick="addCategory()">Добавить</button>
+                    </div>
+                </div>
+                <div>
+                    <h3>Подкатегории</h3>
+                    <div class="form-group">
+                        <select id="categoryForSubcat"><option value="">Выберите категорию</option></select>
+                    </div>
+                    <div class="item-list" id="subcategoriesList"></div>
+                    <div class="form-row" style="margin-top: 10px;">
+                        <input type="text" id="newSubcategory" placeholder="Новая подкатегория">
+                        <button class="btn btn-primary" onclick="addSubcategory()">Добавить</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="accounts" class="content">
+            <h2>💳 Счета</h2>
+            <button class="btn btn-primary" onclick="openAccountModal()">+ Добавить счёт</button>
+            <table>
+                <thead><tr><th>Название</th><th>Валюта</th><th>Баланс</th><th>Действия</th></tr></thead>
+                <tbody id="accountsTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="transactionModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="transModalTitle">Добавить операцию</h2>
+                <span class="close-modal" onclick="closeModal('transactionModal')">&times;</span>
+            </div>
+            <input type="hidden" id="transType">
+            <div class="form-group"><label>Дата</label><input type="date" id="transDate"></div>
+            <div class="form-group"><label>Счёт</label><select id="transAccount"></select></div>
+            <div class="form-group"><label>Категория</label><select id="transCategory" onchange="updateSubcategories()"></select></div>
+            <div class="form-group"><label>Подкатегория</label><select id="transSubcategory"><option value="">Не выбрана</option></select></div>
+            <div class="form-row">
+                <div class="form-group"><label>Сумма</label><input type="number" id="transAmount" step="0.01"></div>
+                <div class="form-group"><label>Примечание</label><input type="text" id="transNote"></div>
+            </div>
+            <div class="form-row">
+                <button class="btn btn-success" onclick="saveTransaction(true)">💾 Сохранить и добавить ещё</button>
+                <button class="btn btn-primary" onclick="saveTransaction(false)">✅ Сохранить и закрыть</button>
+            </div>
+            <button class="btn btn-warning" onclick="closeModal('transactionModal')">❌ Отмена</button>
+        </div>
+    </div>
+
+    <div id="accountModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Добавить счёт</h2>
+                <span class="close-modal" onclick="closeModal('accountModal')">&times;</span>
+            </div>
+            <div class="form-group"><label>Название счёта</label><input type="text" id="accountName"></div>
+            <div class="form-group"><label>Валюта</label><select id="accountCurrency"><option value="RUB">RUB - Рубль</option><option value="USD">USD - Доллар</option><option value="EUR">EUR - Евро</option></select></div>
+            <div class="form-group"><label>Начальный баланс</label><input type="number" id="accountBalance" value="0"></div>
+            <button class="btn btn-primary" onclick="saveAccount()">✅ Сохранить</button>
+        </div>
+    </div>
+
+    <div id="budgetModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>План бюджета</h2>
+                <span class="close-modal" onclick="closeModal('budgetModal')">&times;</span>
+            </div>
+            <div class="form-group"><label>Тип</label><select id="budgetType"><option value="income">Доход</option><option value="expense">Расход</option></select></div>
+            <div class="form-group"><label>Категория</label><select id="budgetCategory"></select></div>
+            <div class="form-group"><label>Плановая сумма</label><input type="number" id="budgetAmount" step="0.01"></div>
+            <div class="form-group"><label>Месяц</label><input type="month" id="budgetMonth"></div>
+            <button class="btn btn-primary" onclick="saveBudget()">Сохранить</button>
+        </div>
+    </div>
+
+    <div id="planModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Добавить план</h2>
+                <span class="close-modal" onclick="closeModal('planModal')">&times;</span>
+            </div>
+            <input type="hidden" id="planId">
+            <div class="form-group"><label>Тип</label><select id="planType"><option value="expense">Расход</option><option value="income">Доход</option></select></div>
+            <div class="form-group"><label>Название</label><input type="text" id="planName" placeholder="Например: ЖКХ, Аренда, Фриланс"></div>
+            <div class="form-group"><label>Категория</label><select id="planCategory"></select></div>
+            <div class="form-row">
+                <div class="form-group"><label>Сумма</label><input type="number" id="planAmount" step="0.01"></div>
+                <div class="form-group"><label>Дата платежа</label><input type="date" id="planDate"></div>
+            </div>
+            <div class="form-group">
+                <label>Повторяемость</label>
+                <select id="planRecurring">
+                    <option value="none">Единовременно</option>
+                    <option value="monthly">Ежемесячно</option>
+                    <option value="quarterly">Ежеквартально</option>
+                    <option value="yearly">Ежегодно</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Примечание</label><input type="text" id="planNote" placeholder="Комментарий к плану"></div>
+            <button class="btn btn-primary" onclick="savePlan()">Сохранить</button>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDgUAC-3IQX-OUfnWCoWmwzPLSELY8PBIU",
+            authDomain: "homeaccounting-8bd09.firebaseapp.com",
+            projectId: "homeaccounting-8bd09",
+            storageBucket: "homeaccounting-8bd09.firebasestorage.app",
+            messagingSenderId: "772269597896",
+            appId: "1:772269597896:web:01f517dbad61e19357f1fd"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        let currentUser = null;
+        let transactions = [], accounts = [], budgets = [], plans = [];
+        let categories = {income: ['Зарплата', 'Подработка', 'Инвестиции', 'Фриланс', 'Другое'], expense: ['Продукты', 'Транспорт', 'ЖКХ', 'Жильё', 'Развлечения', 'Одежда', 'Здоровье', 'Связь', 'Другое']};
+        let subcategories = {income: {}, expense: {}};
+        let currentBudgetTab = 'month', currentCategoryTab = 'expense', currentPlansTab = 'all';
+        let expenseChart = null, monthlyChart = null;
+
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('mainApp').style.display = 'block';
+                document.getElementById('currentUserName').textContent = user.email;
+                document.getElementById('dbStatus').textContent = '✅ Подключено!';
+                document.getElementById('dbStatus').className = 'status success';
+                setupListeners();
+            } else {
+                currentUser = null;
+                document.getElementById('loginScreen').style.display = 'flex';
+                document.getElementById('mainApp').style.display = 'none';
+            }
+        });
+
+        function setupListeners() {
+            if (!currentUser) return;
+            const userId = currentUser.uid;
+
+            db.collection('users').doc(userId).collection('transactions').onSnapshot(snapshot => {
+                transactions = [];
+                snapshot.forEach(doc => transactions.push({id: doc.id, ...doc.data()}));
+                renderAll();
+            });
+
+            db.collection('users').doc(userId).collection('accounts').onSnapshot(snapshot => {
+                accounts = [];
+                snapshot.forEach(doc => accounts.push({id: doc.id, ...doc.data()}));
+                renderAll();
+            });
+
+            db.collection('users').doc(userId).collection('budgets').onSnapshot(snapshot => {
+                budgets = [];
+                snapshot.forEach(doc => budgets.push({id: doc.id, ...doc.data()}));
+                renderAll();
+            });
+
+            db.collection('users').doc(userId).collection('plans').onSnapshot(snapshot => {
+                plans = [];
+                snapshot.forEach(doc => plans.push({id: doc.id, ...doc.data()}));
+                renderAll();
+            });
+
+            db.collection('users').doc(userId).collection('categories').doc('default').onSnapshot(doc => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    if (data.income) categories.income = data.income;
+                    if (data.expense) categories.expense = data.expense;
+                }
+                renderAll();
+            }, error => {
+                db.collection('users').doc(userId).collection('categories').doc('default').set(categories, {merge: true});
+            });
+
+            db.collection('users').doc(userId).collection('subcategories').doc('default').onSnapshot(doc => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    if (data.income) subcategories.income = data.income;
+                    if (data.expense) subcategories.expense = data.expense;
+                }
+                renderAll();
+            }, error => {
+                db.collection('users').doc(userId).collection('subcategories').doc('default').set(subcategories, {merge: true});
+            });
+        }
+
+        function renderAll() {
+            const activeTab = document.querySelector('.content.active');
+            if (activeTab) showTab(activeTab.id);
+        }
+
+        async function login() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            if (!email || !password) { alert('Введите email и пароль'); return; }
+            try { await auth.signInWithEmailAndPassword(email, password); }
+            catch (error) { alert('❌ Ошибка: ' + error.message); }
+        }
+
+        async function register() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            if (!email || !password) { alert('Введите email и пароль'); return; }
+            if (password.length < 6) { alert('Пароль минимум 6 символов'); return; }
+            try {
+                await auth.createUserWithEmailAndPassword(email, password);
+                const userId = auth.currentUser.uid;
+                await db.collection('users').doc(userId).set({email: email, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+                await db.collection('users').doc(userId).collection('categories').doc('default').set(categories);
+                await db.collection('users').doc(userId).collection('subcategories').doc('default').set(subcategories);
+                alert('✅ Регистрация успешна!');
+            } catch (error) { alert('❌ Ошибка: ' + error.message); }
+        }
+
+        function logout() { auth.signOut(); location.reload(); }
+
+        function showTab(tabName) {
+            document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            const renders = {
+                dashboard: renderDashboard,
+                expenses: () => renderTransactions('expense'),
+                incomes: () => renderTransactions('income'),
+                budget: renderBudget,
+                plans: renderPlans,
+                reports: renderReports,
+                categories: renderCategories,
+                accounts: renderAccounts
+            };
+            if (renders[tabName]) renders[tabName]();
+        }
+
+        function renderDashboard() {
+            const currentMonth = new Date().toISOString().substring(0, 7);
+            const monthTrans = transactions.filter(t => t.date && t.date.startsWith(currentMonth));
+            const income = monthTrans.filter(t => t.type === 'income').reduce((sum, t) => sum + (t.amount || 0), 0);
+            const expense = monthTrans.filter(t => t.type === 'expense').reduce((sum, t) => sum + (t.amount || 0), 0);
+            
+            document.getElementById('dashIncome').textContent = income.toFixed(2) + ' ₽';
+            document.getElementById('dashExpense').textContent = expense.toFixed(2) + ' ₽';
+            document.getElementById('dashBalance').textContent = (income - expense).toFixed(2) + ' ₽';
+            
+            const unpaidPlans = plans.filter(p => !p.paid && p.date && p.date.startsWith(currentMonth)).length;
+            document.getElementById('dashPlans').textContent = unpaidPlans;
+            
+            const upcoming = plans.filter(p => !p.paid && p.date).sort((a, b) => (a.date || '').localeCompare(b.date || '')).slice(0, 5);
+            const upcomingDiv = document.getElementById('upcomingPlans');
+            if (upcoming.length > 0) {
+                upcomingDiv.innerHTML = '<h3>📅 Ближайшие платежи:</h3>';
+                upcoming.forEach(p => {
+                    const days = Math.ceil((new Date(p.date) - new Date()) / (1000 * 60 * 60 * 24));
+                    upcomingDiv.innerHTML += `
+                        <div class="plan-item ${days < 0 ? 'overdue' : 'unpaid'}" style="margin: 10px 0; padding: 15px;">
+                            <div><strong>${p.name}</strong><br><small>${p.category}</small></div>
+                            <div>${p.amount.toFixed(2)} ₽</div>
+                            <div>${p.date}</div>
+                            <div>${days < 0 ? 'Просрочено' : days === 0 ? 'Сегодня' : 'Через ' + days + ' дн.'}</div>
+                            <button class="btn btn-success" style="width: auto; padding: 6px 12px;" onclick="markPlanPaid('${p.id}')">✓</button>
+                        </div>
+                    `;
+                });
+            } else {
+                upcomingDiv.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Нет ближайших платежей</p>';
+            }
+        }
+
+        function openTransactionModal(type) {
+            document.getElementById('transType').value = type;
+            document.getElementById('transModalTitle').textContent = type === 'income' ? 'Добавить доход' : 'Добавить расход';
+            document.getElementById('transDate').valueAsDate = new Date();
+            const accSelect = document.getElementById('transAccount');
+            accSelect.innerHTML = '<option value="Наличные">Наличные</option>';
+            accounts.forEach(a => accSelect.innerHTML += `<option value="${a.name}">${a.name}</option>`);
+            const catSelect = document.getElementById('transCategory');
+            catSelect.innerHTML = '<option value="">Выберите категорию</option>';
+            (categories[type] || []).forEach(c => catSelect.innerHTML += `<option value="${c}">${c}</option>`);
+            document.getElementById('transactionModal').classList.add('active');
+        }
+
+        function updateSubcategories() {
+            const type = document.getElementById('transType').value;
+            const category = document.getElementById('transCategory').value;
+            const subSelect = document.getElementById('transSubcategory');
+            subSelect.innerHTML = '<option value="">Не выбрана</option>';
+            if (subcategories[type] && subcategories[type][category]) {
+                subcategories[type][category].forEach(s => subSelect.innerHTML += `<option value="${s}">${s}</option>`);
+            }
+        }
+
+        async function saveTransaction(keepOpen = false) {
+            const type = document.getElementById('transType').value;
+            const transaction = {
+                type,
+                date: document.getElementById('transDate').value,
+                account: document.getElementById('transAccount').value,
+                category: document.getElementById('transCategory').value,
+                subcategory: document.getElementById('transSubcategory').value,
+                amount: parseFloat(document.getElementById('transAmount').value),
+                note: document.getElementById('transNote').value,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            if (!transaction.category || !transaction.amount) { alert('Заполните обязательные поля'); return; }
+            try {
+                await db.collection('users').doc(currentUser.uid).collection('transactions').add(transaction);
+                if (keepOpen === true) {
+                    document.getElementById('transAmount').value = '';
+                    document.getElementById('transNote').value = '';
+                    document.getElementById('transSubcategory').value = '';
+                    alert('✅ Добавлено! Введите следующую сумму...');
+                    document.getElementById('transAmount').focus();
+                } else {
+                    closeModal('transactionModal');
+                }
+            } catch (error) { alert('❌ Ошибка: ' + error.message); }
+        }
+
+        function renderTransactions(type) {
+            const tbody = document.getElementById(type + 'sTable');
+            tbody.innerHTML = '';
+            const filtered = transactions.filter(t => t.type === type).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #666;">Нет данных</td></tr>';
+                return;
+            }
+            filtered.forEach(t => {
+                const cls = type === 'income' ? 'income' : 'expense';
+                const sign = type === 'income' ? '+' : '-';
+                tbody.innerHTML += `<tr><td>${t.date || '-'}</td><td>${t.category || '-'}${t.subcategory ? ' / ' + t.subcategory : ''}</td><td class="${cls}">${sign}${(t.amount || 0).toFixed(2)} ₽</td><td>${t.note || ''}</td><td><button class="btn btn-danger" style="width: auto; padding: 6px 12px;" onclick="deleteTransaction('${t.id}')">Удалить</button></td></tr>`;
+            });
+        }
+
+        async function deleteTransaction(id) {
+            if (!confirm('Удалить запись?')) return;
+            await db.collection('users').doc(currentUser.uid).collection('transactions').doc(id).delete();
+        }
+
+        function openAccountModal() { document.getElementById('accountModal').classList.add('active'); }
+
+        async function saveAccount() {
+            const account = {
+                name: document.getElementById('accountName').value.trim(),
+                currency: document.getElementById('accountCurrency').value,
+                balance: parseFloat(document.getElementById('accountBalance').value) || 0
+            };
+            if (!account.name) { alert('Введите название счёта'); return; }
+            try {
+                await db.collection('users').doc(currentUser.uid).collection('accounts').add(account);
+                alert('✅ Счёт добавлен!');
+                document.getElementById('accountName').value = '';
+                document.getElementById('accountBalance').value = '0';
+                closeModal('accountModal');
+            } catch (error) { alert('❌ Ошибка: ' + error.message); }
+        }
+
+        function renderAccounts() {
+            const tbody = document.getElementById('accountsTable');
+            tbody.innerHTML = '';
+            if (accounts.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #666;">Нет счетов</td></tr>';
+                return;
+            }
+            accounts.forEach(a => {
+                tbody.innerHTML += `<tr><td>${a.name}</td><td>${a.currency}</td><td>${(a.balance || 0).toFixed(2)} ${a.currency}</td><td><button class="btn btn-danger" style="width: auto; padding: 6px 12px;" onclick="deleteAccount('${a.id}')">Удалить</button></td></tr>`;
+            });
+        }
+
+        async function deleteAccount(id) {
+            if (!confirm('Удалить счёт?')) return;
+            await db.collection('users').doc(currentUser.uid).collection('accounts').doc(id).delete();
+        }
+
+        function showBudgetTab(tab) {
+            currentBudgetTab = tab;
+            document.querySelectorAll('#budget .tab').forEach((t, i) => t.classList.toggle('active', (tab === 'month' && i === 0) || (tab === 'categories' && i === 1)));
+            document.getElementById('budgetMonthView').style.display = tab === 'month' ? 'block' : 'none';
+            document.getElementById('budgetCategoryView').style.display = tab === 'categories' ? 'block' : 'none';
+            renderBudget();
+        }
+
+        function openBudgetModal() {
+            const catSelect = document.getElementById('budgetCategory');
+            catSelect.innerHTML = '';
+            const type = document.getElementById('budgetType').value;
+            (categories[type] || []).forEach(c => catSelect.innerHTML += `<option value="${c}">${c}</option>`);
+            document.getElementById('budgetMonth').value = new Date().toISOString().substring(0, 7);
+            document.getElementById('budgetModal').classList.add('active');
+        }
+
+        async function saveBudget() {
+            const budget = {
+                type: document.getElementById('budgetType').value,
+                category: document.getElementById('budgetCategory').value,
+                planned: parseFloat(document.getElementById('budgetAmount').value),
+                month: document.getElementById('budgetMonth').value
+            };
+            await db.collection('users').doc(currentUser.uid).collection('budgets').add(budget);
+            closeModal('budgetModal');
+            renderBudget();
+        }
+
+        function renderBudget() {
+            const currentMonth = new Date().toISOString().substring(0, 7);
+            const monthBudgets = budgets.filter(b => b.month === currentMonth);
+            const plannedIncome = monthBudgets.filter(b => b.type === 'income').reduce((sum, b) => sum + (b.planned || 0), 0);
+            const plannedExpense = monthBudgets.filter(b => b.type === 'expense').reduce((sum, b) => sum + (b.planned || 0), 0);
+            
+            document.getElementById('budgetPlannedIncome').textContent = plannedIncome.toFixed(2) + ' ₽';
+            document.getElementById('budgetPlannedExpense').textContent = plannedExpense.toFixed(2) + ' ₽';
+            document.getElementById('budgetSavings').textContent = (plannedIncome - plannedExpense).toFixed(2) + ' ₽';
+            
+            const monthView = document.getElementById('budgetMonthView');
+            monthView.innerHTML = '<h3>📅 Бюджет на этот месяц</h3>';
+            if (monthBudgets.length === 0) {
+                monthView.innerHTML += '<p style="text-align: center; color: #666; padding: 20px;">Нет запланированных категорий</p>';
+                return;
+            }
+            monthBudgets.forEach(b => {
+                const actual = transactions.filter(t => t.type === b.type && t.category === b.category && t.date && t.date.startsWith(currentMonth)).reduce((sum, t) => sum + (t.amount || 0), 0);
+                const percent = b.planned > 0 ? (actual / b.planned) * 100 : 0;
+                const progressClass = percent <= 80 ? 'under' : percent <= 100 ? 'warning' : 'over';
+                monthView.innerHTML += `<div style="margin: 15px 0; padding: 15px; background: #f5f5f5; border-radius: 10px;"><div style="display: flex; justify-content: space-between; margin-bottom: 5px;"><strong>${b.category}</strong><span>${actual.toFixed(0)} / ${b.planned.toFixed(0)} ₽</span></div><div class="budget-progress"><div class="budget-progress-bar ${progressClass}" style="width: ${Math.min(percent, 100)}%"></div></div><div style="font-size: 11px; color: #666; margin-top: 5px;">${percent.toFixed(1)}% использовано | Остаток: ${(b.planned - actual).toFixed(2)} ₽</div></div>`;
+            });
+        }
+
+        function showPlansTab(tab) {
+            currentPlansTab = tab;
+            document.querySelectorAll('#plans .tab').forEach((t, i) => {
+                const tabs = ['all', 'income', 'expense', 'recurring'];
+                t.classList.toggle('active', tab === tabs[i]);
+            });
+            renderPlans();
+        }
+
+        function openPlanModal() {
+            document.getElementById('planId').value = '';
+            document.getElementById('planName').value = '';
+            document.getElementById('planAmount').value = '';
+            document.getElementById('planNote').value = '';
+            document.getElementById('planDate').valueAsDate = new Date();
+            document.getElementById('planRecurring').value = 'none';
+            
+            const catSelect = document.getElementById('planCategory');
+            catSelect.innerHTML = '';
+            const type = document.getElementById('planType').value;
+            (categories[type] || []).forEach(c => catSelect.innerHTML += `<option value="${c}">${c}</option>`);
+            
+            document.getElementById('planModal').classList.add('active');
+        }
+
+        async function savePlan() {
+            const plan = {
+                type: document.getElementById('planType').value,
+                name: document.getElementById('planName').value.trim(),
+                category: document.getElementById('planCategory').value,
+                amount: parseFloat(document.getElementById('planAmount').value),
+                date: document.getElementById('planDate').value,
+                recurring: document.getElementById('planRecurring').value,
+                note: document.getElementById('planNote').value,
+                paid: false,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            
+            if (!plan.name || !plan.amount || !plan.date) {
+                alert('Заполните название, сумму и дату');
+                return;
+            }
+            
+            const planId = document.getElementById('planId').value;
+            if (planId) {
+                await db.collection('users').doc(currentUser.uid).collection('plans').doc(planId).update(plan);
+            } else {
+                await db.collection('users').doc(currentUser.uid).collection('plans').add(plan);
+            }
+            
+            closeModal('planModal');
+            renderPlans();
+            alert('✅ План сохранён!');
+        }
+
+        function renderPlans() {
+            const list = document.getElementById('plansList');
+            list.innerHTML = '';
+            
+            let filtered = plans;
+            if (currentPlansTab === 'income') filtered = plans.filter(p => p.type === 'income');
+            else if (currentPlansTab === 'expense') filtered = plans.filter(p => p.type === 'expense');
+            else if (currentPlansTab === 'recurring') filtered = plans.filter(p => p.recurring !== 'none');
+            
+            filtered.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            
+            if (filtered.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #666; padding: 30px;">Нет планов</p>';
+                return;
+            }
+            
+            const today = new Date().toISOString().split('T')[0];
+            
+            filtered.forEach(p => {
+                const statusClass = p.paid ? 'paid' : (p.date < today ? 'overdue' : 'unpaid');
+                const statusBadge = p.paid ? '<span class="badge badge-paid">Оплачено</span>' : (p.date < today ? '<span class="badge badge-overdue">Просрочено</span>' : '<span class="badge badge-unpaid">Не оплачено</span>');
+                
+                list.innerHTML += `
+                    <div class="plan-item ${statusClass}">
+                        <div>
+                            <strong>${p.name}</strong>
+                            <br><small>${p.category}</small>
+                            ${p.note ? `<br><small style="color: #666;">${p.note}</small>` : ''}
+                        </div>
+                        <div class="${p.type === 'income' ? 'income' : 'expense'}">${p.amount.toFixed(2)} ₽</div>
+                        <div>${p.date}</div>
+                        <div>${p.recurring === 'none' ? 'Разово' : p.recurring === 'monthly' ? 'Ежемесячно' : p.recurring === 'quarterly' ? 'Ежеквартально' : 'Ежегодно'}</div>
+                        <div>
+                            ${statusBadge}
+                            <button class="btn ${p.paid ? 'btn-warning' : 'btn-success'}" style="width: auto; padding: 6px 12px; margin-top: 5px;" onclick="togglePlanPaid('${p.id}', ${!p.paid})">${p.paid ? '↩ Вернуть' : '✓ Оплатить'}</button>
+                            <button class="btn btn-danger" style="width: auto; padding: 6px 12px; margin-top: 5px;" onclick="deletePlan('${p.id}')">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        async function togglePlanPaid(id, paid) {
+            await db.collection('users').doc(currentUser.uid).collection('plans').doc(id).update({ paid });
+            
+            if (paid) {
+                const plan = plans.find(p => p.id === id);
+                if (plan && plan.recurring !== 'none') {
+                    const nextDate = getNextRecurringDate(plan.date, plan.recurring);
+                    await db.collection('users').doc(currentUser.uid).collection('plans').add({
+                        ...plan,
+                        date: nextDate,
+                        paid: false,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+            }
+            
+            renderPlans();
+        }
+
+        async function markPlanPaid(id) { await togglePlanPaid(id, true); }
+
+        async function deletePlan(id) {
+            if (!confirm('Удалить план?')) return;
+            await db.collection('users').doc(currentUser.uid).collection('plans').doc(id).delete();
+            renderPlans();
+        }
+
+        function getNextRecurringDate(dateStr, recurring) {
+            const date = new Date(dateStr);
+            if (recurring === 'monthly') date.setMonth(date.getMonth() + 1);
+            else if (recurring === 'quarterly') date.setMonth(date.getMonth() + 3);
+            else if (recurring === 'yearly') date.setFullYear(date.getFullYear() + 1);
+            return date.toISOString().split('T')[0];
+        }
+
+        function renderReports() {
+            updateReportFilters();
+            
+            const period = document.getElementById('reportPeriod').value;
+            const category = document.getElementById('reportCategory').value;
+            const subcategory = document.getElementById('reportSubcategory').value;
+            const account = document.getElementById('reportAccount').value;
+            
+            let dateFrom, dateTo;
+            const now = new Date();
+            
+            if (period === 'month') {
+                dateFrom = new Date(now.getFullYear(), now.getMonth(), 1);
+                dateTo = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+            } else if (period === 'lastMonth') {
+                dateFrom = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                dateTo = new Date(now.getFullYear(), now.getMonth(), 0);
+            } else if (period === 'quarter') {
+                const quarter = Math.floor(now.getMonth() / 3);
+                dateFrom = new Date(now.getFullYear(), quarter * 3, 1);
+                dateTo = new Date(now.getFullYear(), (quarter + 1) * 3, 0);
+            } else if (period === 'year') {
+                dateFrom = new Date(now.getFullYear(), 0, 1);
+                dateTo = new Date(now.getFullYear(), 11, 31);
+            } else if (period === 'custom') {
+                dateFrom = new Date(document.getElementById('reportDateFrom').value || now);
+                dateTo = new Date(document.getElementById('reportDateTo').value || now);
+            } else {
+                dateFrom = new Date(2000, 0, 1);
+                dateTo = now;
+            }
+            
+            const dateFromStr = dateFrom.toISOString().split('T')[0];
+            const dateToStr = dateTo.toISOString().split('T')[0];
+            
+            let filtered = transactions.filter(t => {
+                const tDate = t.date || '';
+                if (tDate < dateFromStr || tDate > dateToStr) return false;
+                if (category !== 'all' && t.category !== category) return false;
+                if (subcategory !== 'all' && t.subcategory !== subcategory) return false;
+                if (account !== 'all' && t.account !== account) return false;
+                return true;
+            });
+            
+            const income = filtered.filter(t => t.type === 'income').reduce((sum, t) => sum + (t.amount || 0), 0);
+            const expense = filtered.filter(t => t.type === 'expense').reduce((sum, t) => sum + (t.amount || 0), 0);
+            const balance = income - expense;
+            
+            const plannedExpense = plans.filter(p => p.type === 'expense' && p.date >= dateFromStr && p.date <= dateToStr).reduce((sum, p) => sum + (p.amount || 0), 0);
+            const planFactPercent = plannedExpense > 0 ? (expense / plannedExpense) * 100 : 0;
+            
+            document.getElementById('reportIncome').textContent = income.toFixed(2) + ' ₽';
+            document.getElementById('reportExpense').textContent = expense.toFixed(2) + ' ₽';
+            document.getElementById('reportBalance').textContent = balance.toFixed(2) + ' ₽';
+            document.getElementById('reportPlanned').textContent = plannedExpense.toFixed(2) + ' ₽';
+            document.getElementById('reportPlanFact').textContent = planFactPercent.toFixed(1) + '%';
+            
+            const tbody = document.getElementById('reportTable');
+            tbody.innerHTML = '';
+            filtered.sort((a, b) => (b.date || '').localeCompare(a.date || '')).forEach(t => {
+                const cls = t.type === 'income' ? 'income' : 'expense';
+                const sign = t.type === 'income' ? '+' : '-';
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${t.date || '-'}</td>
+                        <td class="${cls}">${t.type === 'income' ? 'Доход' : 'Расход'}</td>
+                        <td>${t.category || '-'}</td>
+                        <td>${t.subcategory || '-'}</td>
+                        <td class="${cls}">${sign}${(t.amount || 0).toFixed(2)} ₽</td>
+                        <td>${t.note || ''}</td>
+                    </tr>
+                `;
+            });
+            
+            renderReportCharts(filtered);
+        }
+
+        function updateReportFilters() {
+            const catSelect = document.getElementById('reportCategory');
+            const currentCat = catSelect.value;
+            catSelect.innerHTML = '<option value="all">Все категории</option>';
+            [...categories.income, ...categories.expense].forEach(c => {
+                catSelect.innerHTML += `<option value="${c}">${c}</option>`;
+            });
+            catSelect.value = currentCat || 'all';
+            
+            const subSelect = document.getElementById('reportSubcategory');
+            const currentSub = subSelect.value;
+            subSelect.innerHTML = '<option value="all">Все подкатегории</option>';
+            
+            if (currentCat !== 'all' && subcategories.expense[currentCat]) {
+                subcategories.expense[currentCat].forEach(s => {
+                    subSelect.innerHTML += `<option value="${s}">${s}</option>`;
+                });
+            } else {
+                const allSubs = new Set();
+                Object.values(subcategories.expense).forEach(arr => arr.forEach(s => allSubs.add(s)));
+                Object.values(subcategories.income).forEach(arr => arr.forEach(s => allSubs.add(s)));
+                allSubs.forEach(s => {
+                    subSelect.innerHTML += `<option value="${s}">${s}</option>`;
+                });
+            }
+            subSelect.value = currentSub || 'all';
+            
+            const accSelect = document.getElementById('reportAccount');
+            const currentAcc = accSelect.value;
+            accSelect.innerHTML = '<option value="all">Все счета</option>';
+            accounts.forEach(a => {
+                accSelect.innerHTML += `<option value="${a.name}">${a.name}</option>`;
+            });
+            accSelect.value = currentAcc || 'all';
+            
+            document.getElementById('customDateRange').style.display = 
+                document.getElementById('reportPeriod').value === 'custom' ? 'block' : 'none';
+        }
+
+        function renderReportCharts(filtered) {
+            if (expenseChart) expenseChart.destroy();
+            const expensesByCategory = {};
+            filtered.filter(t => t.type === 'expense').forEach(t => {
+                const key = t.subcategory ? `${t.category} / ${t.subcategory}` : t.category;
+                expensesByCategory[key] = (expensesByCategory[key] || 0) + (t.amount || 0);
+            });
+            
+            if (Object.keys(expensesByCategory).length > 0) {
+                expenseChart = new Chart(document.getElementById('expenseChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(expensesByCategory),
+                        datasets: [{
+                            data: Object.values(expensesByCategory),
+                            backgroundColor: ['#F44336', '#FF9800', '#FFC107', '#4CAF50', '#2196F3', '#9C27B0', '#607D8B', '#795548', '#00BCD4']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'right' },
+                            title: { display: true, text: 'Расходы по категориям и подкатегориям' }
+                        }
+                    }
+                });
+            }
+            
+            if (monthlyChart) monthlyChart.destroy();
+            const monthlyData = {};
+            filtered.forEach(t => {
+                const month = t.date ? t.date.substring(0, 7) : 'unknown';
+                if (!monthlyData[month]) monthlyData[month] = {income: 0, expense: 0};
+                if (t.type === 'income') monthlyData[month].income += (t.amount || 0);
+                else monthlyData[month].expense += (t.amount || 0);
+            });
+            
+            if (Object.keys(monthlyData).length > 0) {
+                monthlyChart = new Chart(document.getElementById('monthlyChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(monthlyData).sort(),
+                        datasets: [
+                            { label: 'Доходы', data: Object.values(monthlyData).map(m => m.income), backgroundColor: '#4CAF50' },
+                            { label: 'Расходы', data: Object.values(monthlyData).map(m => m.expense), backgroundColor: '#F44336' }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: { display: true, text: 'Доходы и расходы по месяцам' }
+                        }
+                    }
+                });
+            }
+        }
+
+        function showCategoryTab(type) {
+            currentCategoryTab = type;
+            document.querySelectorAll('#categories .tab').forEach((t, i) => t.classList.toggle('active', (type === 'income' && i === 0) || (type === 'expense' && i === 1)));
+            renderCategories();
+        }
+
+        function renderCategories() {
+            const catList = document.getElementById('categoriesList');
+            catList.innerHTML = '';
+            (categories[currentCategoryTab] || []).forEach((c, i) => {
+                catList.innerHTML += `<div class="item-list-item"><span>${c}</span><button class="btn btn-danger" style="width: auto; padding: 6px 12px;" onclick="deleteCategory(${i})">Удалить</button></div>`;
+            });
+            const subSelect = document.getElementById('categoryForSubcat');
+            subSelect.innerHTML = '<option value="">Выберите категорию</option>';
+            (categories[currentCategoryTab] || []).forEach(c => subSelect.innerHTML += `<option value="${c}">${c}</option>`);
+            renderSubcategories();
+        }
+
+        function renderSubcategories() {
+            const cat = document.getElementById('categoryForSubcat').value;
+            const subList = document.getElementById('subcategoriesList');
+            subList.innerHTML = '';
+            if (cat && subcategories[currentCategoryTab] && subcategories[currentCategoryTab][cat]) {
+                subcategories[currentCategoryTab][cat].forEach((s, i) => {
+                    subList.innerHTML += `<div class="item-list-item"><span>${s}</span><button class="btn btn-danger" style="width: auto; padding: 6px 12px;" onclick="deleteSubcategory('${cat}', ${i})">Удалить</button></div>`;
+                });
+            }
+        }
+
+        async function addCategory() {
+            const name = document.getElementById('newCategory').value;
+            if (!name) { alert('Введите название категории'); return; }
+            categories[currentCategoryTab].push(name);
+            await db.collection('users').doc(currentUser.uid).collection('categories').doc('default').set({[currentCategoryTab]: categories[currentCategoryTab]}, {merge: true});
+            document.getElementById('newCategory').value = '';
+            renderCategories();
+            alert('✅ Категория добавлена!');
+        }
+
+        async function deleteCategory(index) {
+            if (!confirm('Удалить категорию?')) return;
+            categories[currentCategoryTab].splice(index, 1);
+            await db.collection('users').doc(currentUser.uid).collection('categories').doc('default').set({[currentCategoryTab]: categories[currentCategoryTab]}, {merge: true});
+            renderCategories();
+        }
+
+        async function addSubcategory() {
+            const cat = document.getElementById('categoryForSubcat').value;
+            const name = document.getElementById('newSubcategory').value;
+            if (!cat) { alert('Выберите категорию'); return; }
+            if (!name) { alert('Введите название подкатегории'); return; }
+            if (!subcategories[currentCategoryTab]) subcategories[currentCategoryTab] = {};
+            if (!subcategories[currentCategoryTab][cat]) subcategories[currentCategoryTab][cat] = [];
+            subcategories[currentCategoryTab][cat].push(name);
+            await db.collection('users').doc(currentUser.uid).collection('subcategories').doc('default').set({[currentCategoryTab]: subcategories[currentCategoryTab]}, {merge: true});
+            document.getElementById('newSubcategory').value = '';
+            renderSubcategories();
+            alert('✅ Подкатегория добавлена!');
+        }
+
+        async function deleteSubcategory(cat, index) {
+            if (!confirm('Удалить подкатегорию?')) return;
+            if (subcategories[currentCategoryTab] && subcategories[currentCategoryTab][cat]) {
+                subcategories[currentCategoryTab][cat].splice(index, 1);
+                await db.collection('users').doc(currentUser.uid).collection('subcategories').doc('default').set({[currentCategoryTab]: subcategories[currentCategoryTab]}, {merge: true});
+                renderSubcategories();
+            }
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        window.onclick = function(event) { if (event.target.classList.contains('modal')) event.target.classList.remove('active'); };
+    </script>
+</body>
+</html>
